@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f9ff">
+<title>Gram Активатор</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--blue:#1769e8;--ink:#172b49;--muted:#8798b0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% -15%,#d8eaff,transparent 48%),linear-gradient(180deg,#f8fbff,#f1f6fd)}
+body.modal-open{overflow:hidden}
+button,input{font:inherit}
+.app{width:min(100%,470px);margin:auto;padding:22px 17px 35px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:27px}
+.brand{display:flex;align-items:center;gap:11px;font-size:17px;font-weight:800;letter-spacing:-.5px}
+.logo{width:43px;height:43px;display:grid;place-items:center;border-radius:15px;color:white;font-size:22px;background:linear-gradient(145deg,#5bb9ff,#1764dc);box-shadow:0 7px 17px #2879e52c}
+.status{display:flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #d9f1e5;border-radius:30px;color:#16865c;background:#effbf5;font-size:10px;font-weight:700}
+.dot{width:6px;height:6px;border-radius:50%;background:#22b879;box-shadow:0 0 0 3px #22b87920}
+.hero{position:relative;overflow:hidden;padding:27px 23px 25px;border:1px solid #ffffff70;border-radius:26px;color:white;background:radial-gradient(circle at 90% 15%,#65c7ff,transparent 30%),linear-gradient(125deg,#287ff0,#155acb 55%,#1048ad);box-shadow:0 17px 38px #1764d927}
+.hero:before{content:"";position:absolute;width:190px;height:190px;right:-65px;bottom:-105px;border:1px solid #ffffff35;border-radius:50%;box-shadow:0 0 0 22px #ffffff0c,0 0 0 45px #ffffff09}
+.hero-label{font-size:10px;font-weight:800;letter-spacing:1.7px;color:#d8ecff}
+.hero h1{position:relative;margin:15px 0 10px;font-size:29px;line-height:1.17;letter-spacing:-1.1px}
+.hero p{position:relative;max-width:285px;margin:0;color:#e0efff;font-size:12px;line-height:1.7}
+.hero-bottom{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:10px;font-weight:600;color:#e8f4ff}
+.hero-check{width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#ffffff25}
+.card{margin-top:16px;padding:21px;border:1px solid #fff;border-radius:23px;background:#ffffffdc;box-shadow:0 9px 30px #254b7910;backdrop-filter:blur(18px)}
+.section-head{display:flex;align-items:center;justify-content:space-between}
+.heading{font-size:15px;font-weight:800;letter-spacing:-.3px}
+.sub{margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6}
+.order-tag{padding:6px 9px;border-radius:8px;background:#edf5ff;color:#2874d9;font-size:9px;font-weight:800}
+.product{display:flex;align-items:center;gap:13px;margin-top:19px;padding:15px;border:1px solid #e4effd;border-radius:17px;background:linear-gradient(110deg,#f3f8ff,#f8fbff)}
+.product-icon{width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;border-radius:15px;color:white;font-size:23px;background:linear-gradient(145deg,#77c9ff,#2679ed);box-shadow:0 6px 14px #3288e52c}
+.product-info{flex:1;min-width:0}
+.product-name{font-size:13px;font-weight:800}
+.product-desc{margin-top:5px;color:#8a9bb1;font-size:10px}
+.price{color:#1769df;font-size:18px;font-weight:800;white-space:nowrap}
+.price small{display:block;margin-top:3px;color:#91a1b5;text-align:right;font-size:9px;font-weight:500}
+label{display:block;margin:21px 0 9px;font-size:12px;font-weight:750}
+.input-wrap{position:relative}
+.input-prefix{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#91a5bf;font-size:14px;font-weight:700}
+.input{width:100%;height:51px;padding:0 15px 0 37px;border:1.5px solid #e1eaf5;border-radius:13px;outline:none;color:#203958;background:#fbfdff;font-size:13px;transition:.2s}
+.input:focus{border-color:#62a9f7;box-shadow:0 0 0 4px #62a9f71c}
+.input::placeholder{color:#aab8ca}
+.hint{margin-top:8px;color:#91a1b5;font-size:10px;line-height:1.6}
+.button{width:100%;height:53px;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:19px;border:0;border-radius:14px;color:white;background:linear-gradient(105deg,#247cf0,#1260d9);box-shadow:0 9px 20px #176ce833;font-size:13px;font-weight:800;cursor:pointer;transition:.2s}
+.button:active{transform:scale(.985)}
+.button:disabled{opacity:.7;cursor:wait}
+.button-arrow{font-size:17px;font-weight:400}
+.error{display:none;margin-top:11px;padding:11px 13px;border:1px solid #f4dada;border-radius:12px;color:#a34b4b;background:#fff5f5;font-size:11px;line-height:1.5}
+.error.show{display:block}
+.steps{display:grid;gap:17px;margin-top:19px}
+.step{display:flex;align-items:center;gap:12px}
+.step-icon{width:39px;height:39px;flex-shrink:0;display:grid;place-items:center;border:1px solid #e5effc;border-radius:13px;color:#2878dc;background:#f0f7ff;font-size:16px}
+.step-title{font-size:11px;font-weight:800}
+.step-desc{margin-top:4px;color:#91a1b5;font-size:10px}
+.modal{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:18px;background:#10274670;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;backdrop-filter:blur(7px)}
+.modal.open{opacity:1;visibility:visible}
+.modal-box{width:min(100%,390px);position:relative;padding:24px;border:1px solid #ffffff;border-radius:25px;background:#fff;box-shadow:0 25px 80px #071c3b35;transform:translateY(18px) scale(.98);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.modal.open .modal-box{transform:translateY(0) scale(1)}
+.modal-close{position:absolute;right:17px;top:17px;width:32px;height:32px;border:0;border-radius:50%;background:#f1f5fa;color:#71839a;font-size:19px;cursor:pointer}
+.modal-top{text-align:center;padding-top:8px}
+.modal-gem{width:65px;height:65px;margin:0 auto 15px;display:grid;place-items:center;border-radius:21px;font-size:32px;background:linear-gradient(145deg,#e2f4ff,#c3e3ff);box-shadow:inset 0 0 0 1px #b8dcff}
+.modal-title{font-size:21px;font-weight:800;letter-spacing:-.6px}
+.modal-description{margin-top:7px;color:#899ab0;font-size:11px;line-height:1.6}
+.modal-details{margin-top:22px;padding:15px;border:1px solid #e7eef8;border-radius:16px;background:#f8fbff}
+.detail-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;font-size:12px}
+.detail-row+.detail-row{border-top:1px solid #eaf0f7}
+.detail-label{color:#899ab0}
+.detail-value{font-weight:750;text-align:right;overflow-wrap:anywhere}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:0 2px}
+.total-label{font-size:13px;font-weight:700}
+.total-price{color:#1769df;font-size:23px;font-weight:800}
+.total-price small{font-size:12px}
+.pay-button{margin-top:20px}
+.modal-foot{text-align:center;margin-top:12px;color:#9aa9bb;font-size:9px}
+@media(max-width:360px){.app{padding-left:12px;padding-right:12px}.hero h1{font-size:26px}.card{padding:17px}.modal-box{padding:21px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+  <div class="brand"><div class="logo">💎</div><span>Gram Активатор</span></div>
+  <div class="status"><span class="dot"></span> Сервис онлайн</div>
+</header>
+<section class="hero">
+  <div class="hero-label">GRAM ACTIVATION SERVICE</div>
+  <h1>Ваш доступ<br>к Gram начинается здесь</h1>
+  <p>Получите 0,1 Gram на свой Telegram-аккаунт. Для оформления понадобится только ваш username.</p>
+  <div class="hero-bottom"><span class="hero-check">✓</span>Только Telegram username</div>
+</section>
+<section class="card">
+  <div class="section-head"><div class="heading">Оформление заказа</div><div class="order-tag">GRAM</div></div>
+  <div class="sub">Укажите аккаунт, на который нужно отправить Gram.</div>
+  <div class="product">
+    <div class="product-icon">💠</div>
+    <div class="product-info"><div class="product-name">Карточка Gram</div><div class="product-desc">Зачисление 0,1 Gram</div></div>
+    <div class="price">75 ⭐<small>Telegram Stars</small></div>
+  </div>
+  <label for="username">Telegram username</label>
+  <div class="input-wrap"><span class="input-prefix">@</span><input class="input" id="username" placeholder="Введите ваш username" maxlength="32" autocomplete="off" spellcheck="false"></div>
+  <div class="hint">Укажите username аккаунта, на который необходимо отправить Gram. Пароль и код подтверждения не требуются.</div>
+  <button class="button" id="continueButton">Продолжить <span class="button-arrow">→</span></button>
+  <div class="error" id="error" role="alert"></div>
+</section>
+<section class="card">
+  <div class="heading">Как проходит оформление</div>
+  <div class="sub">Всего три простых шага.</div>
+  <div class="steps">
+    <div class="step"><div class="step-icon">01</div><div><div class="step-title">Укажите username</div><div class="step-desc">Введите Telegram-ник получателя.</div></div></div>
+    <div class="step"><div class="step-icon">02</div><div><div class="step-title">Подтвердите оплату</div><div class="step-desc">Стоимость оформления — 75 Stars.</div></div></div>
+    <div class="step"><div class="step-icon">03</div><div><div class="step-title">Получите 0,1 Gram</div><div class="step-desc">После подтверждения отправки.</div></div></div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="purchaseModal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="closeModal" aria-label="Закрыть">×</button>
+    <div class="modal-top">
+      <div class="modal-gem">💎</div>
+      <div class="modal-title" id="modalTitle">Подтверждение заказа</div>
+      <div class="modal-description">Проверьте данные перед оплатой.</div>
+    </div>
+    <div class="modal-details">
+      <div class="detail-row"><span class="detail-label">Получатель</span><span class="detail-value" id="modalUsername">@username</span></div>
+      <div class="detail-row"><span class="detail-label">Товар</span><span class="detail-value">Карточка Gram</span></div>
+      <div class="detail-row"><span class="detail-label">Количество</span><span class="detail-value">0,1 Gram</span></div>
+    </div>
+    <div class="total"><span class="total-label">К оплате</span><span class="total-price">75 <small>⭐</small></span></div>
+    <button class="button pay-button" id="purchaseButton">Оплатить 75 ⭐ <span class="button-arrow">→</span></button>
+    <div class="modal-foot">Проверьте username получателя перед оплатой</div>
+  </div>
+</div>
+
+<script>
+const usernameInput=document.getElementById('username');
+const continueButton=document.getElementById('continueButton');
+const errorBox=document.getElementById('error');
+const modal=document.getElementById('purchaseModal');
+const modalUsername=document.getElementById('modalUsername');
+const closeModalButton=document.getElementById('closeModal');
+const purchaseButton=document.getElementById('purchaseButton');
+
+function openPurchase(){
+  const name=usernameInput.value.trim().replace(/^@/,'');
+  if(!/^[A-Za-z0-9_]{5,32}$/.test(name)){
+    errorBox.textContent='Введите корректный Telegram username: от 5 до 32 символов.';
+    errorBox.classList.add('show');usernameInput.focus();return;
+  }
+  errorBox.classList.remove('show');
+  modalUsername.textContent='@'+name;
+  modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+  document.body.classList.add('modal-open');
+}
+function closePurchase(){
+  modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
+  document.body.classList.remove('modal-open');
+}
+continueButton.addEventListener('click',openPurchase);
+usernameInput.addEventListener('keydown',event=>{if(event.key==='Enter')openPurchase()});
+usernameInput.addEventListener('input',()=>errorBox.classList.remove('show'));
+closeModalButton.addEventListener('click',closePurchase);
+modal.addEventListener('click',event=>{if(event.target===modal)closePurchase()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closePurchase()});
+
+purchaseButton.addEventListener('click',async()=>{
+  const username=usernameInput.value.trim().replace(/^@/,'');
+  if(!/^[A-Za-z0-9_]{5,32}$/.test(username))return;
+  purchaseButton.disabled=true;
+  purchaseButton.textContent='Создаём счёт…';
+  try{
+    const response=await fetch('/api/create-invoice',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username})
+    });
+    const data=await response.json();
+    if(!response.ok||!data.invoice_url)throw new Error(data.error||'Не удалось создать счёт. Попробуйте ещё раз.');
+    window.location.href=data.invoice_url;
+  }catch(error){
+    errorBox.textContent=error.message||'Не удалось связаться с сервером. Попробуйте позже.';
+    errorBox.classList.add('show');
+    closePurchase();
+  }finally{
+    purchaseButton.disabled=false;
+    purchaseButton.innerHTML='Оплатить 75 ⭐ <span class="button-arrow">→</span>';
+  }
+});
+</script>
+</body>
+</html>
