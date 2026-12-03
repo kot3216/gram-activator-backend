@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f9ff">
 <title>Gram Активатор</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 :root{--blue:#1769e8;--ink:#172b49;--muted:#8798b0}
@@ -165,18 +166,60 @@ closeModalButton.addEventListener('click',closePurchase);
 modal.addEventListener('click',event=>{if(event.target===modal)closePurchase()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePurchase()});
 
-purchaseButton.addEventListener('click',()=>{
+const API_BASE='https://gram-activator-backend.onrender.com';
+
+function showPurchaseError(message){
+  errorBox.textContent=message;
+  errorBox.classList.add('show');
+}
+
+purchaseButton.addEventListener('click',async()=>{
   const username=usernameInput.value.trim().replace(/^@/,'');
   if(!/^[A-Za-z0-9_]{5,32}$/.test(username)){
-    errorBox.textContent='Введите корректный Telegram username.';
-    errorBox.classList.add('show');
+    showPurchaseError('Введите корректный Telegram username.');
     return;
   }
 
-  // Передаём username Telegram-боту через deep link.
-  // Сам счёт создаёт бот, поэтому сайту не нужен /api/create-invoice.
-  const botUrl='https://t.me/BestGramActivate_bot?start=buy_'+encodeURIComponent(username);
-  window.location.href=botUrl;
+  const tg=window.Telegram && window.Telegram.WebApp;
+  if(!tg || !tg.initData){
+    showPurchaseError('Откройте приложение через Telegram, чтобы оплатить Stars.');
+    return;
+  }
+
+  purchaseButton.disabled=true;
+  purchaseButton.textContent='Создаём счёт…';
+  errorBox.classList.remove('show');
+
+  try{
+    const response=await fetch(API_BASE+'/api/create-invoice',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-Telegram-Init-Data':tg.initData
+      },
+      body:JSON.stringify({username})
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok || !data.invoice_url){
+      throw new Error(data.error || 'Не удалось создать счёт. Попробуйте позже.');
+    }
+
+    tg.openInvoice(data.invoice_url,(status)=>{
+      if(status==='paid'){
+        closePurchase();
+        errorBox.textContent='Оплата получена! Заказ передан на обработку.';
+        errorBox.classList.add('show');
+      }else if(status==='failed'){
+        showPurchaseError('Оплата не прошла. Попробуйте ещё раз.');
+      }
+      purchaseButton.disabled=false;
+      purchaseButton.innerHTML='Оплатить 75 ⭐ <span class="button-arrow">→</span>';
+    });
+  }catch(error){
+    showPurchaseError(error.message || 'Ошибка соединения с сервером.');
+    purchaseButton.disabled=false;
+    purchaseButton.innerHTML='Оплатить 75 ⭐ <span class="button-arrow">→</span>';
+  }
 });
 </script>
 </body>
