@@ -125,85 +125,58 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-const intro = '💎 Gram Активатор\n\nПришлю 0,1 Gram на твой @username.\n\n⭐️ Цена: 75 Stars\n🔐 Нужен только ник — никаких паролей и кодов.';
+const intro = '💎 Gram Активатор\\n\\nЧтобы оформить заказ, отправьте ваш Telegram username в формате @username.\\n\\n⭐️ Стоимость: 75 Stars\\n🔐 Не отправляйте пароль или коды подтверждения.';
 
 bot.command('start', async (ctx) => {
-  // Сайт GitHub Pages передаёт username через deep link:
-  // https://t.me/<bot>?start=buy_<username>
-  const startPayload = String(ctx.match || '').trim();
-
-  if (startPayload.startsWith('buy_')) {
-    const username = startPayload.slice(4).replace(/^@/, '');
-
-    if (!validUsername(username)) {
-      await ctx.reply('Не удалось распознать username. Вернитесь на сайт и проверьте его.');
-      return;
-    }
-
-    try {
-      const orderId = randomUUID();
-      const payload = 'gram_' + orderId;
-      orders[payload] = {
-        id: orderId,
-        userId: ctx.from.id,
-        product: 'gram_0_1',
-        username,
-        amount: 75,
-        currency: 'XTR',
-        status: 'awaiting_payment',
-        createdAt: new Date().toISOString()
-      };
-      saveOrders();
-
-      const invoiceUrl = await bot.api.createInvoiceLink(
-        'Карточка Gram',
-        'Зачисление 0,1 Gram на Telegram-аккаунт @' + username,
-        payload,
-        '',
-        'XTR',
-        [{ label: '0,1 Gram', amount: 75 }]
-      );
-
-      await ctx.reply(
-        '💎 Заказ создан!\\n\\nПолучатель: @' + username +
-        '\\nК оплате: 75 ⭐️\\n\\nНажмите кнопку ниже, чтобы оплатить:',
-        { reply_markup: new InlineKeyboard().url('⭐️ Оплатить 75 Stars', invoiceUrl) }
-      );
-    } catch (error) {
-      console.error('Deep-link invoice creation failed:', error);
-      await ctx.reply('Не удалось создать счёт. Попробуйте ещё раз позже.');
-    }
-    return;
-  }
-
+  // Основной сценарий Mini App: магазин открывается отдельной кнопкой.
   const keyboard = new InlineKeyboard();
-  if (WEB_APP_URL) keyboard.url('🌐 Открыть магазин', WEB_APP_URL);
-  else keyboard.text('⭐️ Оплатить 75 Stars', 'pay');
+  if (WEB_APP_URL) keyboard.webApp('🌐 Открыть магазин', WEB_APP_URL);
   await ctx.reply(intro, { reply_markup: keyboard });
 });
 
-// Резервный сценарий оплаты непосредственно в чате с ботом.
-bot.callbackQuery('pay', async (ctx) => {
-  await ctx.answerCallbackQuery();
-  const payload = 'chat_gram_' + randomUUID();
-  orders[payload] = {
-    userId: ctx.from.id,
-    status: 'awaiting_payment',
-    product: 'gram_0_1',
-    amount: 75,
-    currency: 'XTR',
-    createdAt: new Date().toISOString()
-  };
-  saveOrders();
-  await ctx.api.sendInvoice(
-    ctx.chat.id,
-    '💎 Gram Активатор',
-    'Активация 0,1 Gram',
-    payload,
-    'XTR',
-    [{ label: 'Активация Gram', amount: 75 }]
-  );
+// Текстовый сценарий бота: пользователь отправляет @username,
+// после чего бот создаёт заказ и присылает Telegram Stars invoice.
+bot.on('message:text', async (ctx) => {
+  const username = String(ctx.message.text || '').trim().replace(/^@/, '');
+  if (!validUsername(username)) {
+    await ctx.reply('Отправьте Telegram username в формате @username (от 5 до 32 символов).');
+    return;
+  }
+
+  try {
+    const orderId = randomUUID();
+    const payload = 'gram_' + orderId;
+    orders[payload] = {
+      id: orderId,
+      userId: ctx.from.id,
+      product: 'gram_0_1',
+      username,
+      amount: 75,
+      currency: 'XTR',
+      status: 'awaiting_payment',
+      createdAt: new Date().toISOString()
+    };
+    saveOrders();
+
+    await ctx.reply(
+      '✅ Всё готово!\\n\\nПолучатель: @' + username +
+      '\\nК оплате: 75 ⭐️\\nСчёт на оплату ниже.'
+    );
+    await ctx.api.sendInvoice(
+      ctx.chat.id,
+      '💎 Карточка Gram',
+      'Зачисление 0,1 Gram на Telegram-аккаунт @' + username,
+      payload,
+      'XTR',
+      [{ label: '0,1 Gram', amount: 75 }]
+    );
+  } catch (error) {
+    console.error('Text invoice creation failed:', error);
+    await ctx.reply('Не удалось создать счёт. Попробуйте ещё раз позже.');
+  }
 });
+
+
 
 bot.on('pre_checkout_query', async (ctx) => {
   const q = ctx.preCheckoutQuery;
