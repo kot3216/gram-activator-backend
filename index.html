@@ -165,40 +165,18 @@ closeModalButton.addEventListener('click',closePurchase);
 modal.addEventListener('click',event=>{if(event.target===modal)closePurchase()});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closePurchase()});
 
-purchaseButton.addEventListener('click',async()=>{
+purchaseButton.addEventListener('click',()=>{
   const username=usernameInput.value.trim().replace(/^@/,'');
-  if(!/^[A-Za-z0-9_]{5,32}$/.test(username))return;
-  purchaseButton.disabled=true;
-  purchaseButton.textContent='Создаём счёт…';
-  try{
-    const response=await fetch('/api/create-invoice',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({username})
-    });
-
-    // Не пытаемся разбирать HTML-страницу как JSON:
-    // GitHub Pages не запускает backend API.
-    const responseText=await response.text();
-    let data;
-    try{
-      data=JSON.parse(responseText);
-    }catch{
-      throw new Error('Сервер оплаты не подключён. Сайт открыт на GitHub Pages, а API оплаты ещё не запущен на отдельном сервере.');
-    }
-
-    if(!response.ok||!data.invoice_url){
-      throw new Error(data.error||'Не удалось создать счёт. Попробуйте ещё раз.');
-    }
-    window.location.href=data.invoice_url;
-  }catch(error){
-    errorBox.textContent=error.message||'Не удалось связаться с сервером. Попробуйте позже.';
+  if(!/^[A-Za-z0-9_]{5,32}$/.test(username)){
+    errorBox.textContent='Введите корректный Telegram username.';
     errorBox.classList.add('show');
-    closePurchase();
-  }finally{
-    purchaseButton.disabled=false;
-    purchaseButton.innerHTML='Оплатить 75 ⭐ <span class="button-arrow">→</span>';
+    return;
   }
+
+  // Передаём username Telegram-боту через deep link.
+  // Сам счёт создаёт бот, поэтому сайту не нужен /api/create-invoice.
+  const botUrl='https://t.me/BestGramActivate_bot?start=buy_'+encodeURIComponent(username);
+  window.location.href=botUrl;
 });
 </script>
 </body>
