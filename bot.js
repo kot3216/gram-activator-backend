@@ -125,7 +125,7 @@ app.post('/api/create-invoice', async (req, res) => {
   }
 });
 
-const intro = '💎 Gram Активатор\\n\\nЧтобы оформить заказ, отправьте ваш Telegram username в формате @username.\\n\\n⭐️ Стоимость: 75 Stars\\n🔐 Не отправляйте пароль или коды подтверждения.';
+const intro = `💎 Gram Активатор\n\nЧтобы оформить заказ, отправьте ваш Telegram username в формате @username.\n\n⭐️ Стоимость: 75 Stars\n🔐 Не отправляйте пароль или коды подтверждения.`;
 
 bot.command('start', async (ctx) => {
   // Основной сценарий Mini App: магазин открывается отдельной кнопкой.
@@ -159,8 +159,7 @@ bot.on('message:text', async (ctx) => {
     saveOrders();
 
     await ctx.reply(
-      '✅ Всё готово!\\n\\nПолучатель: @' + username +
-      '\\nК оплате: 75 ⭐️\\nСчёт на оплату ниже.'
+      `✅ Всё готово!\n\nПолучатель: @${username}\nК оплате: 75 ⭐️\nСчёт на оплату ниже.`
     );
     await ctx.api.sendInvoice(
       ctx.chat.id,
