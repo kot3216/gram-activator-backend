@@ -2,7 +2,7 @@ const { Bot, InlineKeyboard } = require('grammy');
 const express = require('express');
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHmac, timingSafeEqual } = require('node:crypto');
 
 const TOKEN = process.env.BOT_TOKEN;
 const ADMIN_ID = Number(process.env.ADMIN_ID || '6006668545');
@@ -14,6 +14,20 @@ if (!TOKEN) throw new Error('Set BOT_TOKEN in the hosting environment.');
 const bot = new Bot(TOKEN);
 const app = express();
 app.use(express.json({ limit: '20kb' }));
+
+// GitHub Pages Mini App -> Render API CORS.
+const ALLOWED_ORIGIN = 'https://kot3216.github.io';
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin === ALLOWED_ORIGIN) {
+    res.setHeader('Access-Control-Allow-Origin', ALLOWED_ORIGIN);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Telegram-Init-Data');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS, GET');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use(express.static(__dirname));
 
 const DATA_DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : path.join(__dirname, 'data'));
@@ -38,10 +52,44 @@ function validUsername(value) {
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
-// Создаёт настоящий Telegram Stars invoice link.
-// Цена задаётся только на сервере — клиент не может подменить сумму.
+// Проверяем подлинность Telegram Mini App initData на сервере.
+function verifyTelegramInitData(initData) {
+  if (typeof initData !== 'string' || !initData) return null;
+  const params = new URLSearchParams(initData);
+  const receivedHash = params.get('hash');
+  if (!receivedHash || !/^[a-f0-9]{64}$/i.test(receivedHash)) return null;
+
+  const authDate = Number(params.get('auth_date'));
+  if (!Number.isFinite(authDate) || Math.abs(Date.now() / 1000 - authDate) > 86400) return null;
+
+  const entries = [];
+  for (const [key, value] of params.entries()) {
+    if (key !== 'hash') entries.push([key, value]);
+  }
+  entries.sort(([a], [b]) => a.localeCompare(b));
+  const dataCheckString = entries.map(([key, value]) => key + '=' + value).join('\n');
+  const secretKey = createHmac('sha256', 'WebAppData').update(TOKEN).digest();
+  const calculatedHash = createHmac('sha256', secretKey).update(dataCheckString).digest();
+  const suppliedHash = Buffer.from(receivedHash, 'hex');
+  if (suppliedHash.length !== calculatedHash.length || !timingSafeEqual(suppliedHash, calculatedHash)) return null;
+
+  try {
+    const user = JSON.parse(params.get('user') || 'null');
+    if (!user || !Number.isSafeInteger(user.id)) return null;
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+// Создаёт Stars-счёт только для пользователя с проверенными данными Telegram.
 app.post('/api/create-invoice', async (req, res) => {
   try {
+    const telegramUser = verifyTelegramInitData(req.get('X-Telegram-Init-Data'));
+    if (!telegramUser) {
+      return res.status(401).json({ error: 'Не удалось подтвердить Telegram. Закройте и заново откройте Mini App.' });
+    }
+
     const username = String(req.body?.username || '').trim().replace(/^@/, '');
     if (!validUsername(username)) {
       return res.status(400).json({ error: 'Проверьте Telegram username.' });
@@ -51,6 +99,7 @@ app.post('/api/create-invoice', async (req, res) => {
     const payload = 'gram_' + orderId;
     orders[payload] = {
       id: orderId,
+      userId: telegramUser.id,
       product: 'gram_0_1',
       username,
       amount: 75,
@@ -62,7 +111,7 @@ app.post('/api/create-invoice', async (req, res) => {
 
     const invoiceUrl = await bot.api.createInvoiceLink(
       'Карточка Gram',
-      'Зачисление 0,1 Gram на Telegram-аккаунт',
+      'Зачисление 0,1 Gram на Telegram-аккаунт @' + username,
       payload,
       '',
       'XTR',
