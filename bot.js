@@ -79,6 +79,54 @@ app.post('/api/create-invoice', async (req, res) => {
 const intro = '💎 Gram Активатор\n\nПришлю 0,1 Gram на твой @username.\n\n⭐️ Цена: 75 Stars\n🔐 Нужен только ник — никаких паролей и кодов.';
 
 bot.command('start', async (ctx) => {
+  // Сайт GitHub Pages передаёт username через deep link:
+  // https://t.me/<bot>?start=buy_<username>
+  const startPayload = String(ctx.match || '').trim();
+
+  if (startPayload.startsWith('buy_')) {
+    const username = startPayload.slice(4).replace(/^@/, '');
+
+    if (!validUsername(username)) {
+      await ctx.reply('Не удалось распознать username. Вернитесь на сайт и проверьте его.');
+      return;
+    }
+
+    try {
+      const orderId = randomUUID();
+      const payload = 'gram_' + orderId;
+      orders[payload] = {
+        id: orderId,
+        userId: ctx.from.id,
+        product: 'gram_0_1',
+        username,
+        amount: 75,
+        currency: 'XTR',
+        status: 'awaiting_payment',
+        createdAt: new Date().toISOString()
+      };
+      saveOrders();
+
+      const invoiceUrl = await bot.api.createInvoiceLink(
+        'Карточка Gram',
+        'Зачисление 0,1 Gram на Telegram-аккаунт @' + username,
+        payload,
+        '',
+        'XTR',
+        [{ label: '0,1 Gram', amount: 75 }]
+      );
+
+      await ctx.reply(
+        '💎 Заказ создан!\\n\\nПолучатель: @' + username +
+        '\\nК оплате: 75 ⭐️\\n\\nНажмите кнопку ниже, чтобы оплатить:',
+        { reply_markup: new InlineKeyboard().url('⭐️ Оплатить 75 Stars', invoiceUrl) }
+      );
+    } catch (error) {
+      console.error('Deep-link invoice creation failed:', error);
+      await ctx.reply('Не удалось создать счёт. Попробуйте ещё раз позже.');
+    }
+    return;
+  }
+
   const keyboard = new InlineKeyboard();
   if (WEB_APP_URL) keyboard.url('🌐 Открыть магазин', WEB_APP_URL);
   else keyboard.text('⭐️ Оплатить 75 Stars', 'pay');
